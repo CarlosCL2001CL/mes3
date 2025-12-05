@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Campo de Girasoles</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #1a1a1a;
+            touch-action: none;
+        }
+        
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+        
+        @media (max-width: 768px) {
+            canvas {
+                width: 100vw;
+                height: 100vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // Cielo con gradiente dramático
+        function drawSky(time) {
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height * 0.7);
+            
+            // Variación sutil de colores con el tiempo
+            const shift = Math.sin(time) * 10;
+            
+            gradient.addColorStop(0, `rgb(${255 + shift}, ${107 + shift}, ${53 + shift})`);
+            gradient.addColorStop(0.3, '#FF8C42');
+            gradient.addColorStop(0.5, '#FFB347');
+            gradient.addColorStop(0.7, '#FFCC5C');
+            gradient.addColorStop(0.85, '#FFD700');
+            gradient.addColorStop(1, '#FFA500');
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height * 0.7);
+        }
+
+        // Nubes dramáticas
+        function drawClouds(time) {
+            ctx.globalAlpha = 0.3;
+            for (let i = 0; i < 8; i++) {
+                const x = (canvas.width / 8) * i + Math.sin(time * 0.5 + i) * 20;
+                const y = Math.random() * canvas.height * 0.3 + Math.sin(time * 0.3 + i * 0.5) * 10;
+                const gradient = ctx.createRadialGradient(x, y, 0, x, y, 150);
+                gradient.addColorStop(0, '#FF4500');
+                gradient.addColorStop(0.5, '#FF6347');
+                gradient.addColorStop(1, 'rgba(255, 99, 71, 0)');
+                
+                ctx.fillStyle = gradient;
+                ctx.fillRect(x - 150, y - 50, 300, 100);
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        // Horizonte
+        function drawHorizon() {
+            const gradient = ctx.createLinearGradient(0, canvas.height * 0.7, 0, canvas.height);
+            gradient.addColorStop(0, '#8B4513');
+            gradient.addColorStop(0.5, '#654321');
+            gradient.addColorStop(1, '#3d2817');
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, canvas.height * 0.7, canvas.width, canvas.height * 0.3);
+        }
+
+        // Dibujar un girasol
+        function drawSunflower(x, y, size, rotation) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rotation);
+
+            // Pétalos
+            const petalCount = 13;
+            for (let i = 0; i < petalCount; i++) {
+                ctx.save();
+                ctx.rotate((Math.PI * 2 * i) / petalCount);
+                
+                ctx.beginPath();
+                ctx.ellipse(size * 0.6, 0, size * 0.5, size * 0.2, 0, 0, Math.PI * 2);
+                
+                const gradient = ctx.createRadialGradient(size * 0.6, 0, 0, size * 0.6, 0, size * 0.5);
+                gradient.addColorStop(0, '#FFD700');
+                gradient.addColorStop(0.6, '#FFA500');
+                gradient.addColorStop(1, '#FF8C00');
+                
+                ctx.fillStyle = gradient;
+                ctx.fill();
+                ctx.strokeStyle = '#CC7000';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Centro
+            ctx.beginPath();
+            ctx.arc(0, 0, size * 0.35, 0, Math.PI * 2);
+            const centerGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, size * 0.35);
+            centerGradient.addColorStop(0, '#8B4513');
+            centerGradient.addColorStop(0.4, '#654321');
+            centerGradient.addColorStop(1, '#3d2817');
+            ctx.fillStyle = centerGradient;
+            ctx.fill();
+
+            // Textura del centro
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            for (let i = 0; i < 30; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = Math.random() * size * 0.3;
+                const px = Math.cos(angle) * radius;
+                const py = Math.sin(angle) * radius;
+                ctx.fillRect(px, py, 2, 2);
+            }
+
+            ctx.restore();
+        }
+
+        // Tallo y hoja
+        function drawStem(x, y, height, leafSide) {
+            // Tallo
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, y + height);
+            ctx.strokeStyle = '#4a7c3c';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Hoja
+            const leafY = y + height * 0.6;
+            const leafX = x + (leafSide === 'left' ? -15 : 15);
+            
+            ctx.beginPath();
+            ctx.ellipse(leafX, leafY, 12, 20, leafSide === 'left' ? -0.5 : 0.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#3d6b2f';
+            ctx.fill();
+            ctx.strokeStyle = '#2d5020';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
+        // Dibujar campo de girasoles
+        function drawField() {
+            const rows = 8;
+            const sunflowers = [];
+
+            // Generar posiciones de girasoles
+            for (let row = 0; row < rows; row++) {
+                const depth = row / rows;
+                const y = canvas.height * 0.7 + (canvas.height * 0.3 * depth);
+                const size = 50 - (depth * 35);
+                const count = 15 + Math.floor(depth * 10);
+                
+                for (let i = 0; i < count; i++) {
+                    sunflowers.push({
+                        x: (canvas.width / count) * i + Math.random() * 40 - 20,
+                        y: y,
+                        size: size + Math.random() * 10,
+                        rotation: Math.random() * Math.PI * 2,
+                        depth: depth,
+                        leafSide: Math.random() > 0.5 ? 'left' : 'right'
+                    });
+                }
+            }
+
+            // Dibujar girasoles de atrás hacia adelante
+            sunflowers.sort((a, b) => a.depth - b.depth);
+            
+            sunflowers.forEach(flower => {
+                const brightness = 1 - (flower.depth * 0.5);
+                ctx.globalAlpha = brightness;
+                
+                // Tallo
+                drawStem(flower.x, flower.y - flower.size * 0.5, flower.size * 0.8, flower.leafSide);
+                
+                // Flor
+                drawSunflower(flower.x, flower.y - flower.size * 0.5, flower.size, flower.rotation);
+            });
+            
+            ctx.globalAlpha = 1;
+        }
+
+        // Resplandor del sol
+        function drawSunGlow(time) {
+            const centerX = canvas.width * 0.5;
+            const centerY = canvas.height * 0.4;
+            const pulse = Math.sin(time * 0.5) * 0.1 + 1;
+            
+            for (let i = 3; i > 0; i--) {
+                const gradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, 200 * i * pulse);
+                gradient.addColorStop(0, `rgba(255, 255, 150, ${0.1 / i})`);
+                gradient.addColorStop(1, 'rgba(255, 200, 100, 0)');
+                
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        // Variables para efecto de máquina de escribir
+        const fullText = "El camino no ha sido fácil, pero de tu mano todo es más sencillo ❤️\nTe amo feliz mes 🌻\nQuiero que te quedes en mi vida hasta que esta termine 💕\nTe amo mucho besitos 😘💋";
+        let displayedText = "";
+        let charIndex = 0;
+        const typingSpeed = 80; // milisegundos por carácter
+        let lastCharTime = 0;
+        let typingComplete = false;
+
+        // Función para dividir texto largo en múltiples líneas
+        function wrapText(text, maxWidth, fontSize) {
+            const words = text.split(' ');
+            const lines = [];
+            let currentLine = '';
+            
+            ctx.font = `bold ${fontSize}px 'Georgia', serif`;
+            
+            for (let word of words) {
+                const testLine = currentLine + (currentLine ? ' ' : '') + word;
+                const metrics = ctx.measureText(testLine);
+                
+                if (metrics.width > maxWidth && currentLine) {
+                    lines.push(currentLine);
+                    currentLine = word;
+                } else {
+                    currentLine = testLine;
+                }
+            }
+            
+            if (currentLine) {
+                lines.push(currentLine);
+            }
+            
+            return lines;
+        }
+
+        // Dibujar texto con efecto de máquina de escribir
+        function drawText(currentTime) {
+            // Agregar caracteres progresivamente
+            if (!typingComplete && currentTime - lastCharTime > typingSpeed) {
+                if (charIndex < fullText.length) {
+                    displayedText += fullText[charIndex];
+                    charIndex++;
+                    lastCharTime = currentTime;
+                } else {
+                    typingComplete = true;
+                }
+            }
+
+            ctx.save();
+            
+            // Calcular tamaño de fuente responsive
+            const minDimension = Math.min(canvas.width, canvas.height);
+            let fontSize = Math.max(minDimension * 0.035, 14); // Ajustado para que quepa mejor
+            
+            // En móviles pequeños, reducir más
+            if (canvas.width < 400) {
+                fontSize = Math.max(minDimension * 0.028, 12);
+            }
+            
+            const lineHeight = fontSize * 1.6;
+            const lineWidth = Math.max(fontSize * 0.04, 1.5);
+            const shadowBlur = Math.max(fontSize * 0.3, 8);
+            const maxWidth = canvas.width * 0.9; // 90% del ancho de la pantalla
+            
+            // Sombra para el texto
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+            ctx.shadowBlur = shadowBlur;
+            ctx.shadowOffsetX = fontSize * 0.03;
+            ctx.shadowOffsetY = fontSize * 0.03;
+            
+            // Configurar texto
+            ctx.font = `bold ${fontSize}px 'Georgia', serif`;
+            ctx.fillStyle = '#FFD700';
+            ctx.strokeStyle = '#FF6B35';
+            ctx.lineWidth = lineWidth;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            // Procesar cada párrafo (separados por \n)
+            const paragraphs = displayedText.split('\n');
+            const allLines = [];
+            
+            paragraphs.forEach((paragraph) => {
+                if (paragraph.trim()) {
+                    const wrappedLines = wrapText(paragraph, maxWidth, fontSize);
+                    allLines.push(...wrappedLines);
+                }
+            });
+            
+            // Calcular altura total del texto
+            const totalTextHeight = allLines.length * lineHeight;
+            
+            // Posicionar en la zona del atardecer (parte superior, antes de los girasoles)
+            // Los girasoles empiezan en canvas.height * 0.7, así que ponemos el texto más arriba
+            const startY = (canvas.height * 0.4) - (totalTextHeight / 2);
+            
+            // Dibujar cada línea
+            allLines.forEach((line, index) => {
+                const y = startY + (index * lineHeight);
+                ctx.strokeText(line, canvas.width / 2, y);
+                ctx.fillText(line, canvas.width / 2, y);
+            });
+            
+            // Cursor parpadeante al final si aún está escribiendo
+            if (!typingComplete && Math.floor(currentTime / 500) % 2 === 0) {
+                const lastLine = allLines[allLines.length - 1];
+                const metrics = ctx.measureText(lastLine);
+                const cursorX = canvas.width / 2 + metrics.width / 2 + 5;
+                const cursorY = startY + ((allLines.length - 1) * lineHeight);
+                
+                ctx.fillStyle = '#FFD700';
+                ctx.fillRect(cursorX, cursorY - fontSize / 2, 3, fontSize);
+            }
+            
+            ctx.restore();
+        }
+
+        // Dibujar escena inicial
+        drawSky(0);
+        drawClouds(0);
+        drawSunGlow(0);
+        drawHorizon();
+        drawField();
+
+        // Animación
+        let time = 0;
+        let animationStartTime = Date.now();
+        
+        function animate() {
+            const currentTime = Date.now() - animationStartTime;
+            time += 0.005;
+            
+            // Redibujar el cielo, nubes y resplandor
+            drawSky(time);
+            drawClouds(time);
+            drawSunGlow(time);
+            drawHorizon();
+            
+            // Redibujar los girasoles y el texto
+            drawField();
+            drawText(currentTime);
+            
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+
+        // Responsive - ajustar canvas y redibujar todo
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            // Redibujar escena completa con nuevas dimensiones
+            const currentTime = Date.now() - animationStartTime;
+            drawSky(time);
+            drawClouds(time);
+            drawSunGlow(time);
+            drawHorizon();
+            drawField();
+            drawText(currentTime);
+        });
+    </script>
+</body>
+</html>
